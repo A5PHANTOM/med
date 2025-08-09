@@ -24,7 +24,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
   }
 
   Future<Map<String, dynamic>> _getAnalysis() async {
-    // This is the URL of your Flask server
     final url = Uri.parse('http://$YOUR_IP_ADDRESS:5001/analyze');
     try {
       final response = await http.post(
@@ -38,7 +37,6 @@ class _ResultsScreenState extends State<ResultsScreen> {
         return {'error': 'Server returned an error: ${response.statusCode}'};
       }
     } catch (e) {
-      print("Error calling Flask backend: $e");
       return {'error': 'Could not connect to the backend server.'};
     }
   }
@@ -46,18 +44,28 @@ class _ResultsScreenState extends State<ResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Your Report Analysis")),
+      backgroundColor: Colors.green.shade50,
+      appBar: AppBar(
+        title: const Text("Your Report Analysis"),
+        centerTitle: true,
+        elevation: 0,
+      ),
       body: FutureBuilder<Map<String, dynamic>>(
         future: analysisResult,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(child: CircularProgressIndicator());
+            return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError || (snapshot.data != null && snapshot.data!.containsKey('error'))) {
-            return Center(child: Text("Error: ${snapshot.data?['error'] ?? snapshot.error}"));
+            return Center(
+              child: Text(
+                "Error: ${snapshot.data?['error'] ?? snapshot.error}",
+                style: const TextStyle(color: Colors.red, fontSize: 16),
+              ),
+            );
           }
           if (!snapshot.hasData) {
-            return Center(child: Text("No analysis available."));
+            return const Center(child: Text("No analysis available."));
           }
 
           final data = snapshot.data!;
@@ -69,12 +77,17 @@ class _ResultsScreenState extends State<ResultsScreen> {
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (structuredResults.isNotEmpty) _buildChartSection("Health Markers", structuredResults),
-                _buildSection("Summary", summary),
-                _buildSection("Recommendations", recommendations),
-                _buildSection("Questions for your Doctor", doctorQuestions.join('\n- ')),
+                if (structuredResults.isNotEmpty)
+                  _buildChartSection("Health Markers", structuredResults),
+                _buildInfoCard("Summary", summary, Icons.notes, Colors.green.shade700),
+                _buildInfoCard("Recommendations", recommendations, Icons.lightbulb, Colors.orange.shade700),
+                _buildInfoCard(
+                  "Questions for your Doctor",
+                  doctorQuestions.map((q) => "• $q").join("\n"),
+                  Icons.question_answer,
+                  Colors.blue.shade700,
+                ),
               ],
             ),
           );
@@ -83,38 +96,61 @@ class _ResultsScreenState extends State<ResultsScreen> {
     );
   }
 
-  Widget _buildSection(String title, String content) {
+  /// Reusable info card for sections
+  Widget _buildInfoCard(String title, String content, IconData icon, Color iconColor) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 10),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(18.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            SizedBox(height: 10),
-            Text(content, style: TextStyle(fontSize: 16, height: 1.5)),
+            Row(
+              children: [
+                Icon(icon, color: iconColor, size: 28),
+                const SizedBox(width: 10),
+                Text(
+                  title,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              content,
+              style: const TextStyle(fontSize: 16, height: 1.5),
+            ),
           ],
         ),
       ),
     );
   }
 
+  /// Chart section for health markers
   Widget _buildChartSection(String title, List<Map<String, dynamic>> results) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 10),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(18.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            SizedBox(height: 20),
-            Container(
+            Row(
+              children: [
+                Icon(Icons.bar_chart, color: Colors.purple.shade700, size: 28),
+                const SizedBox(width: 10),
+                Text(
+                  title,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
               height: 200,
               child: BarChart(
                 BarChartData(
@@ -131,8 +167,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
                           if (index < results.length) {
                             return SideTitleWidget(
                               axisSide: meta.axisSide,
-                              space: 8.0,
-                              child: Text(results[index]['testName'].toString().substring(0, 3), style: TextStyle(fontSize: 10)),
+                              child: Text(
+                                results[index]['testName'].toString().substring(0, 3),
+                                style: const TextStyle(fontSize: 10),
+                              ),
                             );
                           }
                           return Container();
@@ -140,11 +178,17 @@ class _ResultsScreenState extends State<ResultsScreen> {
                         reservedSize: 32,
                       ),
                     ),
-                    leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40)),
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(showTitles: true, reservedSize: 40),
+                    ),
                     topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
                     rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   ),
-                  gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: _getMaxY(results) / 4),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: _getMaxY(results) / 4,
+                  ),
                   borderData: FlBorderData(show: false),
                   barGroups: results.asMap().entries.map((entry) {
                     int index = entry.key;
@@ -169,16 +213,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
       ),
     );
   }
-  
+
   double _getMaxY(List<Map<String, dynamic>> results) {
     if (results.isEmpty) return 100;
-    double maxVal = 0;
-    for (var result in results) {
-      final value = (result['value'] as num?)?.toDouble() ?? 0.0;
-      if (value > maxVal) {
-        maxVal = value;
-      }
-    }
-    return maxVal * 1.2; // Add 20% padding to the top
+    double maxVal = results.fold(0, (max, item) {
+      final value = (item['value'] as num?)?.toDouble() ?? 0.0;
+      return value > max ? value : max;
+    });
+    return maxVal * 1.2;
   }
 }

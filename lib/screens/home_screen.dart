@@ -8,9 +8,9 @@ class HomeScreen extends StatelessWidget {
 
   Future<void> _processImage(BuildContext context, String imagePath) async {
     final textRecognizer = TextRecognizer();
-    final RecognizedText recognizedText =
-        await textRecognizer.processImage(InputImage.fromFilePath(imagePath));
-    
+    final recognizedText = await textRecognizer.processImage(
+      InputImage.fromFilePath(imagePath),
+    );
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -22,41 +22,62 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('MediLingo')),
+      backgroundColor: Colors.green.shade50,
+      appBar: AppBar(
+        title: const Text('MediLingo'),
+        centerTitle: true,
+      ),
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ElevatedButton.icon(
-              icon: Icon(Icons.camera_alt),
-              label: Text('Scan with Camera'),
-              onPressed: () async {
-                final ImagePicker picker = ImagePicker();
-                final XFile? image = await picker.pickImage(source: ImageSource.camera);
-                if (image != null) _processImage(context, image.path);
-              },
-              style: ElevatedButton.styleFrom(
-                padding: EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-                textStyle: TextStyle(fontSize: 18),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildScanButton(
+                context,
+                label: 'Scan with Camera',
+                icon: Icons.camera_alt,
+                color: Colors.green,
+                onTap: () async {
+                  final picker = ImagePicker();
+                  final image = await picker.pickImage(source: ImageSource.camera);
+                  if (image != null) _processImage(context, image.path);
+                },
               ),
-            ),
-            SizedBox(height: 20),
-            ElevatedButton.icon(
-              icon: Icon(Icons.photo_library),
-              label: Text('Upload from Gallery'),
-              onPressed: () async {
-                final ImagePicker picker = ImagePicker();
-                final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-                if (image != null) _processImage(context, image.path);
-              },
-               style: ElevatedButton.styleFrom(
-                padding: EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-                textStyle: TextStyle(fontSize: 18),
+              const SizedBox(height: 20),
+              _buildScanButton(
+                context,
+                label: 'Upload from Gallery',
+                icon: Icons.photo_library,
+                color: Colors.blue,
+                onTap: () async {
+                  final picker = ImagePicker();
+                  final image = await picker.pickImage(source: ImageSource.gallery);
+                  if (image != null) _processImage(context, image.path);
+                },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _buildScanButton(BuildContext context,
+      {required String label,
+      required IconData icon,
+      required Color color,
+      required VoidCallback onTap}) {
+    return ElevatedButton.icon(
+      icon: Icon(icon, size: 22),
+      label: Text(label, style: const TextStyle(fontSize: 18)),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(double.infinity, 55),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      onPressed: onTap,
     );
   }
 }
